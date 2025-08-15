@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Report: The Hidden Dangers of Nest Boxes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutral (Stone, Amber, Slate) -->
+    <!-- Application Structure Plan: A thematic, single-page journey. Starts with the core problem, allows interactive exploration of the "heat trap" physics via a custom dashboard, explains the biological impact, provides an interactive toolkit of solutions, and concludes with an ethical call to action. This structure is chosen to be more persuasive and engaging than a linear report, guiding the user from awareness to empowerment. -->
+    <!-- Visualization & Content Choices: Main visualization is a custom interactive HTML/JS dashboard simulating the nest box temperature based on user-controlled sliders (ambient temp, camera power) and toggles (solar gain). This directly models the report's Table 2 data for maximum impact. Goal: Compare/Explore. Method: Custom JS. Justification: More engaging than a static chart. Other content (solutions, ethics) is presented in clickable cards/sections. Goal: Inform/Organize. Method: HTML/CSS/JS. Justification: Prevents information overload. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f5f5f4; /* stone-100 */
+            color: #333;
+        }
+        .temp-display {
+            transition: all 0.3s ease-in-out;
+        }
+        .temp-safe { background-color: #22c55e; color: white; } /* green-500 */
+        .temp-caution { background-color: #f59e0b; color: white; } /* amber-500 */
+        .temp-danger { background-color: #ef4444; color: white; } /* red-500 */
+        .temp-lethal { background-color: #8b5cf6; color: white; } /* violet-500 */
+        .solution-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .solution-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .solution-detail {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .solution-detail.open {
+            max-height: 1000px;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="bg-stone-200 text-stone-800 p-4 shadow-md sticky top-0 z-10">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold">Scientific Analysis of Heat Risk in Nest Boxes</h1>
+            <nav>
+                <a href="#interactive-sim" class="mx-2 hover:text-amber-600">Simulation</a>
+                <a href="#impact" class="mx-2 hover:text-amber-600">Impact</a>
+                <a href="#solutions" class="mx-2 hover:text-amber-600">Solutions</a>
+                <a href="#ethics" class="mx-2 hover:text-amber-600">Ethics</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8">
+
+        <section class="text-center mb-16">
+            <h2 class="text-3xl md:text-5xl font-bold text-red-600 mb-4">When Good Intentions Turn Tragic</h2>
+            <p class="text-lg md:text-xl text-stone-700 max-w-3xl mx-auto">
+                A nest box, installed with the best intentions for wildlife. But when summer heat combines with cameras placed inside, this supposed sanctuary transforms into a lethal "heat trap" for newborns. This interactive report explores the science behind this danger and the concrete solutions to save lives.
+            </p>
+        </section>
+
+        <section id="interactive-sim" class="mb-16 bg-white p-6 rounded-lg shadow-lg">
+            <h3 class="text-2xl md:text-3xl font-bold text-center mb-6">Interactive Simulation: Why Does a Nest Box Get Dangerously Hot?</h3>
+            <p class="text-center text-stone-600 mb-8">Use the sliders and buttons below to see how various factors affect the internal temperature of the nest box.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                <div class="flex flex-col items-center justify-center p-4 border-2 border-stone-200 rounded-lg relative">
+                    <div id="sun-icon" class="absolute top-2 right-2 text-4xl opacity-0 transition-opacity duration-500">☀️</div>
+                    <img src="https://placehold.co/300x300/8c5a2b/ffffff?text=🐿️" alt="Nest Box" class="rounded-lg mb-4 w-48 h-48 md:w-64 md:h-64 object-cover">
+                    <div class="w-full text-center">
+                        <p class="text-lg font-bold mb-2">Predicted Internal Temperature</p>
+                        <div id="internal-temp-display" class="temp-display p-4 rounded-lg text-4xl font-bold temp-safe">--.- °C / --.- °F</div>
+                        <p id="temp-warning" class="mt-2 text-red-600 font-bold h-6"></p>
+                    </div>
+                </div>
+
+                <div class="space-y-8">
+                    <div>
+                        <label for="ambient-temp" class="block font-bold text-lg mb-2">1. Ambient Temperature</label>
+                        <input type="range" id="ambient-temp" min="20" max="40" value="29" class="w-full">
+                        <div class="text-center text-xl font-semibold"><span id="ambient-temp-value">29.0</span>°C / <span id="ambient-temp-value-f">84.2</span>°F</div>
+                    </div>
+                    
+                    <div>
+                        <p class="block font-bold text-lg mb-2">2. Solar Gain</p>
+                        <button id="solar-gain-toggle" class="w-full p-3 bg-stone-200 hover:bg-amber-400 hover:text-white rounded-lg font-bold transition-colors">Add Solar Gain (+5°C / +9°F)</button>
+                    </div>
+
+                    <div>
+                        <label for="camera-power" class="block font-bold text-lg mb-2">3. Camera Heat (3-Camera Total)</label>
+                        <input type="range" id="camera-power" min="0" max="3" value="0" class="w-full">
+                        <div class="text-center text-xl font-semibold"><span id="camera-power-label">No Cameras</span> (<span id="camera-wattage-value">0</span>W)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="impact" class="mb-16">
+            <h3 class="text-2xl md:text-3xl font-bold text-center mb-6">Impact on Wildlife: Why are Newborns Especially Vulnerable?</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h4 class="text-xl font-bold mb-3">Physiological Vulnerability</h4>
+                    <p class="text-stone-700">
+                        Newborn gray squirrels are **altricial**. This means they are born hairless, blind, and unable to regulate their own body temperature. They are completely dependent on the nest's environment and can easily suffer from hyperthermia and severe dehydration when the temperature rises in the enclosed space.
+                    </p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h4 class="text-xl font-bold mb-3">The Ecological Trap</h4>
+                    <p class="text-stone-700">
+                        A lactating mother generates significant heat from her own metabolism. When the nest box temperature reaches a dangerous level, she will choose to leave to save her own life. This is not abandonment, but a physiological limit based on the **"Heat Dissipation Limit Hypothesis."** The supposedly safe nest box becomes a man-made trap that separates mother and young.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section id="solutions" class="mb-16">
+            <h3 class="text-2xl md:text-3xl font-bold text-center mb-6">The Solution Toolkit: Concrete Actions to Prevent Tragedy</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                
+                <div class="solution-card bg-white p-6 rounded-lg shadow" data-solution="placement">
+                    <h4 class="text-xl font-bold mb-2">🌍 Strategic Placement</h4>
+                    <p>The box's location is critical. Choose a shaded spot to minimize heat.</p>
+                </div>
+                <div id="solution-detail-placement" class="solution-detail md:col-span-2 lg:col-span-3 bg-stone-50 p-6 rounded-b-lg">
+                    <p><strong>Shade is Paramount:</strong> Place the box where it will receive maximum shade, especially during the hottest part of the afternoon. The north-facing side of a tree is often the best choice.</p>
+                    <p><strong>Optimal Orientation:</strong> The entrance should face away from direct sunlight and prevailing winds, typically north or east.</p>
+                </div>
+
+                <div class="solution-card bg-white p-6 rounded-lg shadow" data-solution="design">
+                    <h4 class="text-xl font-bold mb-2">🎨 Design & Modification</h4>
+                    <p>Improve thermal performance dramatically with smart design choices.</p>
+                </div>
+                <div id="solution-detail-design" class="solution-detail md:col-span-2 lg:col-span-3 bg-stone-50 p-6 rounded-b-lg">
+                    <p><strong>The White Paint Imperative:</strong> Paint the exterior with non-toxic, white paint. White reflects most sunlight, significantly lowering the internal temperature. Studies show a white box can be 4.4°C (8°F) cooler than an unpainted one.</p>
+                    <p><strong>Ventilation Architecture:</strong> Since hot air rises, vents placed high on the walls just below the roof are extremely effective. Drainage holes in the floor are also necessary to release moisture.</p>
+                </div>
+
+                <div class="solution-card bg-white p-6 rounded-lg shadow" data-solution="camera">
+                    <h4 class="text-xl font-bold mb-2">📹 Camera System Improvements</h4>
+                    <p>Fundamental measures to eliminate or minimize the internal heat source.</p>
+                </div>
+                <div id="solution-detail-camera" class="solution-detail md:col-span-2 lg:col-span-3 bg-stone-50 p-6 rounded-b-lg">
+                    <p><strong>Drastic Heat Reduction:</strong> Discontinue using multiple cameras and replace them with a single, very low-power camera system.</p>
+                    <p><strong>Externalize Heat Sources:</strong> Install an external IR illuminator for night vision, shining through a window. If possible, switch to a wired camera to eliminate both heat and EMF risks.</p>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="ethics" class="bg-white p-6 rounded-lg shadow-lg">
+            <h3 class="text-2xl md:text-3xl font-bold text-center mb-6">Ethical Considerations & Conclusion: Towards a Future of Coexistence</h3>
+            <p class="text-stone-700 mb-4">
+                Wildlife live streams have immense value in fostering love for animals. However, this analysis has revealed that the act of observation itself is endangering the subjects' lives.
+            </p>
+            <p class="text-stone-700 mb-4">
+                True animal welfare is not about simply stopping observation. Rather, it is about continuously and earnestly asking: **"How can we, while observing the animals we love, do everything in our power to protect their lives and well-being?"**
+            </p>
+            <p class="text-stone-700 font-bold">
+                The solutions proposed in this report are concrete steps to overcome this challenge and evolve towards a form of observation with higher ethical standards. By rising to this challenge, such observation can become a pioneering model for how humanity can coexist with other species with respect.
+            </p>
+        </section>
+
+    </main>
+
+    <footer class="text-center p-4 bg-stone-200 text-stone-600 mt-8">
+        <p>This report was created based on publicly available scientific knowledge. It is intended to provide information for prioritizing animal welfare.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const ambientTempSlider = document.getElementById('ambient-temp');
+            const ambientTempValue = document.getElementById('ambient-temp-value');
+            const ambientTempValueF = document.getElementById('ambient-temp-value-f');
+            const solarGainToggle = document.getElementById('solar-gain-toggle');
+            const cameraPowerSlider = document.getElementById('camera-power');
+            const cameraPowerLabel = document.getElementById('camera-power-label');
+            const cameraWattageValue = document.getElementById('camera-wattage-value');
+            const internalTempDisplay = document.getElementById('internal-temp-display');
+            const tempWarning = document.getElementById('temp-warning');
+            const sunIcon = document.getElementById('sun-icon');
+
+            let solarGainActive = false;
+
+            const cameraScenarios = [
+                { label: 'No Cameras', wattage: 0, tempRise: 0 },
+                { label: 'Low-Power', wattage: 9, tempRise: 3.1 },
+                { label: 'Standard', wattage: 18, tempRise: 6.3 },
+                { label: 'High-Power', wattage: 27, tempRise: 9.4 }
+            ];
+
+            const warningTexts = {
+                lethal: 'Lethal Temperature',
+                danger: 'Extremely Dangerous',
+                caution: 'Heat Stress Warning',
+                safe: ''
+            };
+
+            function CtoF(celsius) {
+                return (celsius * 9/5) + 32;
+            }
+
+            function updateSimulation() {
+                const ambientC = parseFloat(ambientTempSlider.value);
+                const ambientF = CtoF(ambientC);
+                
+                ambientTempValue.textContent = ambientC.toFixed(1);
+                ambientTempValueF.textContent = ambientF.toFixed(1);
+
+                const solarGainRise = solarGainActive ? 5.0 : 0.0;
+                
+                const cameraScenario = cameraScenarios[parseInt(cameraPowerSlider.value)];
+                const cameraRise = cameraScenario.tempRise;
+                
+                cameraPowerLabel.textContent = cameraScenario.label;
+                cameraWattageValue.textContent = cameraScenario.wattage;
+
+                const internalTempC = ambientC + solarGainRise + cameraRise;
+                const internalTempF = CtoF(internalTempC);
+
+                internalTempDisplay.textContent = `${internalTempC.toFixed(1)} °C / ${internalTempF.toFixed(1)} °F`;
+
+                internalTempDisplay.classList.remove('temp-safe', 'temp-caution', 'temp-danger', 'temp-lethal');
+                let warningKey = 'safe';
+
+                if (internalTempC >= 42) {
+                    internalTempDisplay.classList.add('temp-lethal');
+                    warningKey = 'lethal';
+                } else if (internalTempC >= 40) {
+                    internalTempDisplay.classList.add('temp-danger');
+                    warningKey = 'danger';
+                } else if (internalTempC >= 37) {
+                    internalTempDisplay.classList.add('temp-caution');
+                    warningKey = 'caution';
+                } else {
+                    internalTempDisplay.classList.add('temp-safe');
+                }
+                tempWarning.textContent = warningTexts[warningKey];
+            }
+            
+            ambientTempSlider.addEventListener('input', updateSimulation);
+            cameraPowerSlider.addEventListener('input', updateSimulation);
+
+            solarGainToggle.addEventListener('click', () => {
+                solarGainActive = !solarGainActive;
+                if (solarGainActive) {
+                    solarGainToggle.classList.add('bg-amber-500', 'text-white');
+                    sunIcon.classList.remove('opacity-0');
+                    solarGainToggle.textContent = 'Solar Gain Active';
+                } else {
+                    solarGainToggle.classList.remove('bg-amber-500', 'text-white');
+                    sunIcon.classList.add('opacity-0');
+                    solarGainToggle.textContent = 'Add Solar Gain (+5°C / +9°F)';
+                }
+                updateSimulation();
+            });
+
+            const solutionCards = document.querySelectorAll('.solution-card');
+            solutionCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    const solutionId = card.dataset.solution;
+                    const detailElement = document.getElementById(`solution-detail-${solutionId}`);
+                    
+                    const isOpening = !detailElement.classList.contains('open');
+
+                    document.querySelectorAll('.solution-detail.open').forEach(openDetail => {
+                        openDetail.classList.remove('open');
+                    });
+                    
+                    if (isOpening) {
+                        detailElement.classList.add('open');
+                    }
+                });
+            });
+
+            updateSimulation();
+        });
+    </script>
+</body>
+</html>
